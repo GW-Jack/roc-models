@@ -13,12 +13,17 @@ source "$HERE/transport/env.sh"
 ALL_MODELS=(
 	arc
 	backend-diff
+	boxy-arc
 	boxy-ctfe
+	builtins-contract
 	cache-incremental
 	codec-roundtrip
 	error-recovery
 	exhaustive
+	fbip-uniqueness
+	glue-layout
 	infer
+	lambda-solve-term
 	lifted-semantics
 	lir-passes
 	match-compile

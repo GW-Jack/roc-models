@@ -1,0 +1,4 @@
+# roc-lang/roc#13569: TypeNamePlan.collect_aliases_for_type_id unwraps both
+# SinglePayload and RocList/RocBox with the same alias_base, emitting
+# `pub const TypesWrapList = TypesItem;` and `pub const TypesWrapBox = TypesItem;`.
+S2

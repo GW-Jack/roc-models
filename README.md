@@ -45,6 +45,7 @@ All run output goes into each model's gitignored `out/` directory.
 |---|---|---|---|---|
 | [backend-diff](models/backend-diff/) | Backends on multi-module programs | Generator, differential across interpreter, dev, speed, and wasm32 against a reference evaluator | Python, Node | none |
 | [boxy-ctfe](models/boxy-ctfe/) | Boxy compile-time evaluation | Generator, compile-time vs runtime values across paths | Python | `ROC_VERIFY_BOXY_OBJECT_REUSE` |
+| [builtins-contract](models/builtins-contract/) | Runtime `List`/`Str` `result_unique` aliasing & exact `Dec` rational arithmetic | Compositional generator, differential against exact Python reference across 5 backend configs | Python | none |
 | [cache-incremental](models/cache-incremental/) | Build cache reuse decisions | Generator of edit sequences, warm vs clean builds | Python | `ROC_VERIFY_BOXY_OBJECT_REUSE` |
 | [codec-roundtrip](models/codec-roundtrip/) | Derived JSON codecs, equality, and hashing | Generator, round-trip and reference encoder across backends | Python, Node | none |
 | [error-recovery](models/error-recovery/) | Error-recovery boundary (ill-typed programs must report errors, never crash) | Generator of ill-typed programs across `check`, `test`, and `build` | Python | none |
@@ -57,10 +58,14 @@ All run output goes into each model's gitignored `out/` directory.
 
 | Model | Stage it checks | How | Toolchain | Current compiler hook |
 |---|---|---|---|---|
-| [arc](models/arc/) | ARC insertion, reuse, dismantle, and the debug ARC certifier | Lean 4 heap machine + certifier oracle on LIR dumps, generator | Lean 4, Python | `ROC_LIR_DUMP`, `ROC_VERIFY_ARC` |
-| [lifted-semantics](models/lifted-semantics/) | SpecConstr and lambda-set specialization | Reference interpreter on Lifted IR v3 + lambda-set checks, generator | Python | `ROC_LIFTED_IR_EXPORT`, `ROC_LAMBDA_SET_EXPORT` |
-| [lir-passes](models/lir-passes/) | LIR-to-LIR passes (semantic preservation) | Reference LIR interpreter on per-pass dumps, generator | Python | `ROC_LIR_PASS_DUMP` |
-| [range-prove](models/range-prove/) | `range_prove` check removals | Re-proves every removed check with Z3 | Python, Z3 | `ROC_RANGE_PROVE_DUMP` ([roc#13362](https://github.com/roc-lang/roc/pull/13362)) |
+| [arc](models/arc/) | ARC insertion, reuse, dismantle, and the debug ARC certifier | Lean 4 heap machine + certifier oracle on LIR dumps or `ROC_OBSERVE`, generator | Lean 4, Python | `ROC_LIR_DUMP` / `ROC_OBSERVE=lir.final`, `ROC_VERIFY_ARC` |
+| [boxy-arc](models/boxy-arc/) | `.boxy` LIR ownership, `dyn.*` storage discipline, erased-callable reuse, and ARC soundness | Independent abstract certifier + symbolic heap machine over `ROC_OBSERVE=lir.final`, generator | Python | `ROC_OBSERVE=lir.final`, `ROC_VERIFY_ARC`, `ROC_VERIFY_BOXY_OBJECT_REUSE` |
+| [fbip-uniqueness](models/fbip-uniqueness/) | FBIP / uniqueness preservation and aggregate dismantling across linear update pipelines | Symbolic refcount/ownership simulator + dismantle auditor over `ROC_OBSERVE=lir.final`, generator | Python | `ROC_OBSERVE=lir.final` |
+| [glue-layout](models/glue-layout/) | `roc glue` termination, structural/alias faithfulness, and dual-width ABI/layout agreement | `InspectGlue.roc` + `ZigGlue`/`CGlue` compile checks + coinductive LIR bisimulation, generator | Python, Zig | `ROC_OBSERVE=lir.final` |
+| [lambda-solve-term](models/lambda-solve-term/) | `lambda_solve` / Monotype convergence, cross-strategy equivalence, and lambda-set budgets | Compositional higher-order generator across 5 configs + `ROC_OBSERVE=lambda_sets.solved` audit | Python | `ROC_OBSERVE=lambda_sets.solved` |
+| [lifted-semantics](models/lifted-semantics/) | SpecConstr and lambda-set specialization | Reference interpreter on Lifted IR v3 or `ROC_OBSERVE` + lambda-set checks, generator | Python | `ROC_LIFTED_IR_EXPORT` + `ROC_LAMBDA_SET_EXPORT` / `ROC_OBSERVE=lifted.*,lambda_sets.*` |
+| [lir-passes](models/lir-passes/) | LIR-to-LIR passes (semantic preservation) | Reference LIR interpreter on per-pass dumps or `ROC_OBSERVE`, generator | Python | `ROC_LIR_PASS_DUMP` / `ROC_OBSERVE=lir.checkpoint,lir.pass` |
+| [range-prove](models/range-prove/) | `range_prove` check removals | Re-proves every removed check with Z3 | Python, Z3 | `ROC_RANGE_PROVE_DUMP` / `ROC_OBSERVE=range.round` |
 | [rows-evidence](models/rows-evidence/) | Rows, dispatch evidence, and Lifted IR typing | Lean 4 independent type checker on Lifted IR exports, generator | Lean 4, Python | `ROC_LIFTED_IR_EXPORT` (v2 and v3) |
 
 ## Repository layout

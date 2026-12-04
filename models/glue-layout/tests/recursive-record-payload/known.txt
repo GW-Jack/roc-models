@@ -1,0 +1,4 @@
+# roc-lang/roc#13581: --specialize=no (Boxy) boxes the nominal record payload of
+# the recursive tag union `Node.Branch(Rec)` (size 16), while `roc glue` and
+# `--specialize=yes` (LSS) lay it out by value (size 24).
+A2
