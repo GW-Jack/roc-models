@@ -16,5 +16,5 @@ main! = |_args| Ok({})
 # nominals: {'V1': ('U', (), False, 'V1')}
 # branches: [([('W',)], False)]
 # locs: {(7, 9): (0, 0)}
-# expect: 'known-empty_base'
+# expect: 'ok'
 # issue: 'https://github.com/roc-lang/roc/issues/13290'

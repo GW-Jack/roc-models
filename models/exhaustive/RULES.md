@@ -16,7 +16,7 @@ guard flag), compute whether the patterns are `exhaustive`, which rows are `redu
 | EXH | A match or destructure is exhaustive iff `[_]` is not useful against the unguarded rows. | docs/langref/pattern-matching.md "Exhaustiveness", "`if` Guards on Branches" | `checkExhaustiveSketched` |
 | UNM | A row is unmatchable iff it is not useful against the empty matrix, that is, it matches no value. | design.md "Potential Inhabitedness Queries" (an `Err` branch on `Try(Str, Box([]))` is unmatchable) | `checkRedundancySketched` via `isSketchedPatternInhabited` |
 | RED | An unguarded, matchable row is redundant iff it is not useful against the earlier unguarded rows. | docs/langref/pattern-matching.md "Exhaustiveness" | `checkRedundancySketched` |
-| RED-G | A guarded row covered by earlier unguarded rows can never run. The model records it as `redundant_guarded` and does not compare it, because the compiler treats every guarded row as useful. | | `checkRedundancySketched` (`row.guard == .has_guard`), `convertMatchBranches` (guard wrapper) |
+| RED-G | A guarded row covered by earlier unguarded rows can never run. The model records it as `redundant_guarded` and `compare.py` compares it alongside `redundant` (the compiler reports it as redundant since `158fee2094`, while still not adding guarded rows to the coverage matrix). | | `checkRedundancySketched` (`row.guard == .no_guard`) |
 | POL | When the scrutinee is a call result, its structural unions (reached through records, tuples, `List` and `Try`) are implicitly open with a flex tail. The reference treats them as closed, since the exhaustive match closes them. A user nominal's backing and `[]` are not opened. | design.md "Polarity: Output-Position Tag Unions Are Implicitly Open", "Uncommitted Tag Tails" | `collectFlexExtVars`, the flex-extension case in `usefulEnter` |
 
 ## Reporting policy
@@ -28,7 +28,6 @@ applies these before comparing.
 |---|---|
 | REP-ALT | When every alternative of a branch is useless, the compiler reports the branch once, at its first alternative. |
 | REP-DESTR | Single-pattern positions (`=` statements, function and lambda arguments, `for`) report no unmatchable warning. |
-| REP-GUARD | An unmatchable guarded row is not reported. |
 
 A case whose verdict matches and whose set of useless rows matches, but with different redundant and
 unmatchable labels, is given status `label`, not `disagree`.

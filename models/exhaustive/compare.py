@@ -80,9 +80,8 @@ def normalize_expected(case, exp):
             mine = [x for x in lst if x[0] == bi]
             out += [(bi, 0)] if mine and len(mine) == len(alts) else mine
         return sorted(out, key=str)
-    red = collapse(exp['redundant'])
+    red = collapse(exp['redundant'] + exp['redundant_guarded'])
     unm = [] if case['ctx'] in SINGLE_CTX else collapse(exp['unmatchable'])  # REP-DESTR
-    unm = [x for x in unm if not branches[x[0]][1]]  # REP-GUARD
     return dict(exhaustive=exp['exhaustive'], redundant=red, unmatchable=unm)
 
 

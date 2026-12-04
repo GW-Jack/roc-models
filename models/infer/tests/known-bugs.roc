@@ -4,7 +4,8 @@
 H := [H].{}
 
 # === bounded output row merges with an input rest row
-# expect: disagree https://github.com/roc-lang/roc/issues/13297
+# Fixed (was https://github.com/roc-lang/roc/issues/13297)
+# expect: agree
 forward : [B, ..] -> [B]
 forward = |x| x
 
@@ -18,7 +19,8 @@ f : {} -> (b -> b)
 f = |_| k
 
 # === printer gives two type variables one name
-# expect: disagree https://github.com/roc-lang/roc/issues/13300
+# Fixed (was https://github.com/roc-lang/roc/issues/13300)
+# expect: agree
 both = |x, y| {
     v = x?
     _w = y?

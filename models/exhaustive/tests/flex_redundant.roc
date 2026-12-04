@@ -18,5 +18,5 @@ main! = |args| {
 # nominals: {}
 # branches: [([('C', 'A', ()), ('W',)], False), ([('W',)], False)]
 # locs: {(7, 9): (0, 0), (7, 13): (0, 1), (8, 9): (1, 0)}
-# expect: 'known-flex'
+# expect: 'ok'
 # issue: 'https://github.com/roc-lang/roc/issues/13294'

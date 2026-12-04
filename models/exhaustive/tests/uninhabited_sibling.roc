@@ -20,5 +20,5 @@ main! = |args| {
 # nominals: {'V1': ('U', (), False, 'V1')}
 # branches: [([('C', 'Err', (('Lit', 1),))], False)]
 # locs: {(8, 5): (0, 0)}
-# expect: 'known-uninh_sibling'
+# expect: 'ok'
 # issue: 'https://github.com/roc-lang/roc/issues/13289'
