@@ -44,3 +44,22 @@ roc_observe_lifted_ir() {
 	(cd "$work_dir" && ROC_LIFTED_IR_EXPORT="$export_dir" timeout "$limit" "$ROC" "$@") >"$log_file" 2>&1 || rc=$?
 	return "$rc"
 }
+
+# Capture a unified `ROC_OBSERVE` structural observation stream into <obs_file>.
+# Usage: roc_observe_structural <work_dir> <points_or_empty> <obs_file> <log_file> <roc_subcmd...>
+# Returns the compiler's exit status.
+roc_observe_structural() {
+	local work_dir="$1"
+	local points="$2"
+	local obs_file="$3"
+	local log_file="$4"
+	shift 4
+	rm -f "$obs_file"
+	local spec="$obs_file"
+	if [[ -n "$points" ]]; then
+		spec="${points}@${obs_file}"
+	fi
+	local rc=0
+	(cd "$work_dir" && ROC_OBSERVE="$spec" "$ROC" "$@") >"$log_file" 2>&1 || rc=$?
+	return "$rc"
+}

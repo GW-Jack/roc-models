@@ -51,16 +51,7 @@ class Result:
         self.findings = []
 
 
-def check_file(path, res):
-    with open(path, encoding="ascii") as f:
-        text = f.read()
-    body = "\n".join(l for l in text.split("\n") if not l.startswith("c "))
-    try:
-        prog = lifted.parse(body)
-    except lifted.FormatError as e:
-        res.findings.append("%s: export does not parse: %s" % (path, e))
-        return
-    sites = parse_sites(text)
+def check_program(label, prog, sites, res):
     res.programs += 1
     m = interp.Machine(prog)
     for fid, kind, order in prog.roots:
@@ -74,7 +65,7 @@ def check_file(path, res):
             m.sites = {}
             m.violations = []
             o = m.run_root(fid, list(args))
-            where = "%s root fn %d (%s)" % (os.path.basename(path), fid, kind)
+            where = "%s root fn %d (%s)" % (label, fid, kind)
             for v in m.violations:
                 res.findings.append("L2 %s: %s" % (where, v))
             if o.kind == "violation" and not m.violations:
@@ -97,8 +88,27 @@ def check_file(path, res):
                         where, call, callee, ", ".join(map(str, missing)), sorted(allowed)))
 
 
+def check_file(path, res):
+    with open(path, encoding="ascii") as f:
+        text = f.read()
+    body = "\n".join(l for l in text.split("\n") if not l.startswith("c "))
+    try:
+        prog = lifted.parse(body)
+    except lifted.FormatError as e:
+        res.findings.append("%s: export does not parse: %s" % (path, e))
+        return
+    sites = parse_sites(text)
+    check_program(os.path.basename(path), prog, sites, res)
+
+
 def check_dir(d):
     res = Result()
+    obs_path = os.path.join(d, "observe.obs")
+    if os.path.isfile(obs_path):
+        import lifted_structural
+        for run_id, prog, sites in lifted_structural.load_lambda_sets(obs_path):
+            check_program(f"observe.obs#run{run_id}", prog, sites, res)
+        return res
     for name in sorted(os.listdir(d)):
         if FILE.match(name):
             check_file(os.path.join(d, name), res)

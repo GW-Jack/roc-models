@@ -76,13 +76,7 @@ class Result:
         self.test_complete = True
 
 
-def check_pair(n, lpath, spath, res):
-    try:
-        a = lifted.load(lpath)
-        b = lifted.load(spath)
-    except lifted.FormatError as e:
-        res.findings.append("%d: export does not parse: %s" % (n, e))
-        return
+def check_programs(n, a, b, res):
     res.programs += 1
     if [(f, k) for f, k, _ in a.roots] != [(f, k) for f, k, _ in b.roots]:
         res.findings.append("%d: SpecConstr changed the roots: %r -> %r" % (n, a.roots, b.roots))
@@ -121,8 +115,24 @@ def check_pair(n, lpath, spath, res):
                 res.findings.append("S1 %s:\n    after_lift:        %s\n    after_spec_constr: %s" % (where, oa, ob))
 
 
+def check_pair(n, lpath, spath, res):
+    try:
+        a = lifted.load(lpath)
+        b = lifted.load(spath)
+    except lifted.FormatError as e:
+        res.findings.append("%d: export does not parse: %s" % (n, e))
+        return
+    check_programs(n, a, b, res)
+
+
 def check_dir(d):
     res = Result()
+    obs_path = os.path.join(d, "observe.obs")
+    if os.path.isfile(obs_path):
+        import lifted_structural
+        for n, a, b in lifted_structural.load_spec_constr_pairs(obs_path):
+            check_programs(n, a, b, res)
+        return res
     for n, lp, sp in pairs(d):
         check_pair(n, lp, sp, res)
     return res

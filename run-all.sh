@@ -41,7 +41,11 @@ list)
 	;;
 selftest)
 	models=("$@")
-	[ "${#models[@]}" -gt 0 ] || models=("${ALL_MODELS[@]}")
+	if [ "${#models[@]}" -eq 0 ]; then
+		echo "=== selftest: transport/structural ==="
+		python3 "$HERE/transport/test_structural.py"
+		models=("${ALL_MODELS[@]}")
+	fi
 	passed=()
 	failed=()
 	for m in "${models[@]}"; do
