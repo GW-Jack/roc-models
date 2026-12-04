@@ -1,0 +1,46 @@
+# White-box compiler observation hooks (shell transport).
+#
+# Isolates all dev_diagnostics environment variables and invocation shapes so
+# models do not hardcode compiler dump flags directly. When roc adopts a unified
+# structural observation stream, swap the implementations here.
+
+# Capture final LIR (plus ARC certifier) for a `roc test` invocation.
+# Usage: roc_observe_lir_final <work_dir> <file_arg> <log_file> [roc_flags...]
+# Returns the compiler's exit status.
+roc_observe_lir_final() {
+	local work_dir="$1"
+	local file_arg="$2"
+	local log_file="$3"
+	shift 3
+	local rc=0
+	(cd "$work_dir" && ROC_VERIFY_ARC=1 ROC_LIR_DUMP= "$ROC" test --no-cache "$@" "$file_arg") >"$log_file" 2>&1 || rc=$?
+	return "$rc"
+}
+
+# Capture per-pass LIR snapshots for a `roc test --opt=speed` invocation.
+# Usage: roc_observe_lir_passes <work_dir> <file_arg> <dump_file> <log_file> [roc_flags...]
+# Returns the compiler's exit status.
+roc_observe_lir_passes() {
+	local work_dir="$1"
+	local file_arg="$2"
+	local dump_file="$3"
+	local log_file="$4"
+	shift 4
+	local rc=0
+	(cd "$work_dir" && ROC_LIR_PASS_DUMP="$dump_file" "$ROC" test --no-cache --opt=speed "$@" "$file_arg") >"$log_file" 2>&1 || rc=$?
+	return "$rc"
+}
+
+# Capture Monotype Lifted IR exports into <export_dir> for a roc subcommand.
+# Usage: roc_observe_lifted_ir <work_dir> <export_dir> <timeout_secs> <log_file> <roc_subcmd...>
+# Returns the compiler's exit status.
+roc_observe_lifted_ir() {
+	local work_dir="$1"
+	local export_dir="$2"
+	local limit="$3"
+	local log_file="$4"
+	shift 4
+	local rc=0
+	(cd "$work_dir" && ROC_LIFTED_IR_EXPORT="$export_dir" timeout "$limit" "$ROC" "$@") >"$log_file" 2>&1 || rc=$?
+	return "$rc"
+}

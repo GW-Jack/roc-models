@@ -1,0 +1,79 @@
+# roc-models
+
+Executable formal models and differential oracles for the [Roc](https://github.com/roc-lang/roc) compiler.
+
+Each model states one judgment about one stage of compilation—for example, "this match is exhaustive", "every refcount operation in this LIR is balanced", or "every `range_prove` check removal is sound"—and checks a `roc` compiler binary against that judgment on real compilations or randomly composed typed programs.
+
+Compiler invocation and observation hooks are isolated in [`transport/`](transport/) so models stay decoupled from how the compiler emits IR observations. See [`ARCHITECTURE.md`](ARCHITECTURE.md) for the attachment strategy and the planned transition to a self-describing structural observation stream.
+
+## Quick start
+
+Point `ROC` at a Debug (or `-Ddev-diagnostics`) build of `roc`, or place this repository next to a `roc` checkout (`../roc/zig-out/bin/roc` is detected automatically):
+
+```bash
+export ROC=/path/to/roc/zig-out/bin/roc
+export ROC_REPO=/path/to/roc   # optional: used by corpus runs, range-prove FX_PLATFORM, and arc optable regen
+```
+
+Run a single model's self-test:
+
+```bash
+./models/exhaustive/run.sh selftest
+```
+
+Or run every model's self-test:
+
+```bash
+./run-all.sh selftest
+./run-all.sh selftest arc exhaustive infer
+```
+
+Every model also supports `check` and `fuzz` from its own directory:
+
+```bash
+./models/arc/run.sh check path/to/program.roc
+./models/infer/run.sh fuzz 200
+```
+
+All run output goes into each model's gitignored `out/` directory.
+
+## The models
+
+### Black-box CLI models (no IR hooks required)
+
+| Model | Stage it checks | How | Toolchain | Extra toggles |
+|---|---|---|---|---|
+| [backend-diff](models/backend-diff/) | Backends on multi-module programs | Generator, differential across interpreter, dev, speed, and wasm32 against a reference evaluator | Python, Node | none |
+| [boxy-ctfe](models/boxy-ctfe/) | Boxy compile-time evaluation | Generator, compile-time vs runtime values across paths | Python | `ROC_VERIFY_BOXY_OBJECT_REUSE` |
+| [cache-incremental](models/cache-incremental/) | Build cache reuse decisions | Generator of edit sequences, warm vs clean builds | Python | `ROC_VERIFY_BOXY_OBJECT_REUSE` |
+| [codec-roundtrip](models/codec-roundtrip/) | Derived JSON codecs, equality, and hashing | Generator, round-trip and reference encoder across backends | Python, Node | none |
+| [error-recovery](models/error-recovery/) | Error-recovery boundary (ill-typed programs must report errors, never crash) | Generator of ill-typed programs across `check`, `test`, and `build` | Python | none |
+| [exhaustive](models/exhaustive/) | Match exhaustiveness and redundancy in the checker | Generator, differential against `roc check` | Python | none |
+| [infer](models/infer/) | Type inference and the type printer | Generator, differential against `roc check` and `roc repl` | Python | none |
+| [match-compile](models/match-compile/) | Compiled `match` arm choice and bindings at runtime | Generator, differential across all paths against a reference | Python, Node | none |
+| [specconstr](models/specconstr/) | SpecConstr termination and growth | Maude rewrite model + generator | Maude, Python | none |
+
+### White-box IR observation models (via [`transport/`](transport/))
+
+| Model | Stage it checks | How | Toolchain | Current compiler hook |
+|---|---|---|---|---|
+| [arc](models/arc/) | ARC insertion, reuse, dismantle, and the debug ARC certifier | Lean 4 heap machine + certifier oracle on LIR dumps, generator | Lean 4, Python | `ROC_LIR_DUMP`, `ROC_VERIFY_ARC` |
+| [lifted-semantics](models/lifted-semantics/) | SpecConstr and lambda-set specialization | Reference interpreter on Lifted IR v3 + lambda-set checks, generator | Python | `ROC_LIFTED_IR_EXPORT`, `ROC_LAMBDA_SET_EXPORT` |
+| [lir-passes](models/lir-passes/) | LIR-to-LIR passes (semantic preservation) | Reference LIR interpreter on per-pass dumps, generator | Python | `ROC_LIR_PASS_DUMP` |
+| [range-prove](models/range-prove/) | `range_prove` check removals | Re-proves every removed check with Z3 | Python, Z3 | `ROC_RANGE_PROVE_DUMP` ([roc#13362](https://github.com/roc-lang/roc/pull/13362)) |
+| [rows-evidence](models/rows-evidence/) | Rows, dispatch evidence, and Lifted IR typing | Lean 4 independent type checker on Lifted IR exports, generator | Lean 4, Python | `ROC_LIFTED_IR_EXPORT` (v2 and v3) |
+
+## Repository layout
+
+| Path | Purpose |
+|---|---|
+| `transport/` | All compiler discovery (`env.sh`, `roc_env.py`) and white-box observation hooks (`hooks.sh`, `hooks.py`) |
+| `models/<name>/` | Self-contained model: `README.md`, `RULES.md`, optional `FORMAT.md`, `run.sh`, model code, generators, and `tests/` |
+| `models/TEMPLATE.md` | Starter template for new models |
+| `run-all.sh` | Runs `selftest` across all or selected models |
+| `tested-roc-rev` | `roc-lang/roc` commit SHA last verified against these models |
+| `ARCHITECTURE.md` | Attachment strategy and `transport/` vs `models/` design |
+
+## Adding a model
+
+Copy [`models/TEMPLATE.md`](models/TEMPLATE.md) to `models/<name>/README.md`, source `../../transport/env.sh` (and `../../transport/hooks.sh` if observing compiler IR) from `run.sh`, and keep all generated run output under `out/`. Generators should compose small typed language constructs at random rather than maintaining handwritten scenario catalogs.

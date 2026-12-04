@@ -1,0 +1,4 @@
+# Latest roc-lang/roc commit verified with this repository.
+# Models tested against Debug roc builds containing merged hooks (#13369, #13403, #13550);
+# range-prove tested against a build with #13362 (ROC_RANGE_PROVE_DUMP).
+21861f7e77

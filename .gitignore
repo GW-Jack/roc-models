@@ -1,0 +1,17 @@
+# Model run outputs
+out/
+models/*/out/
+models/*/lean/.lake/
+
+# Python caches
+__pycache__/
+*.pyc
+*.pyo
+
+# Built test hosts (e.g. wasm32 host copied from roc checkout)
+models/*/platform/targets/wasm32/host.wasm
+
+# OS / editor noise
+.DS_Store
+*.swp
+*.swo

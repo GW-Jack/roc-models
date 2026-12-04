@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+# Run a subcommand (default: selftest) across all models, or across named models.
+#
+# Usage:
+#   ./run-all.sh selftest [MODEL...]
+#   ./run-all.sh list
+set -euo pipefail
+
+HERE="$(cd "$(dirname "$0")" && pwd)"
+# shellcheck source=transport/env.sh
+source "$HERE/transport/env.sh"
+
+ALL_MODELS=(
+	arc
+	backend-diff
+	boxy-ctfe
+	cache-incremental
+	codec-roundtrip
+	error-recovery
+	exhaustive
+	infer
+	lifted-semantics
+	lir-passes
+	match-compile
+	range-prove
+	rows-evidence
+	specconstr
+)
+
+cmd="${1:-}"
+if [ -z "$cmd" ]; then
+	sed -n '2,6p' "$0"
+	exit 2
+fi
+shift
+
+case "$cmd" in
+list)
+	printf '%s\n' "${ALL_MODELS[@]}"
+	exit 0
+	;;
+selftest)
+	models=("$@")
+	[ "${#models[@]}" -gt 0 ] || models=("${ALL_MODELS[@]}")
+	passed=()
+	failed=()
+	for m in "${models[@]}"; do
+		if [ ! -x "$HERE/models/$m/run.sh" ]; then
+			echo "unknown model: $m" >&2
+			exit 2
+		fi
+		echo "=== selftest: $m ==="
+		if "$HERE/models/$m/run.sh" selftest; then
+			passed+=("$m")
+		else
+			failed+=("$m")
+		fi
+	done
+	echo
+	echo "Summary: ${#passed[@]} passed, ${#failed[@]} failed"
+	[ "${#passed[@]}" -eq 0 ] || echo "  passed: ${passed[*]}"
+	[ "${#failed[@]}" -eq 0 ] || echo "  failed: ${failed[*]}"
+	[ "${#failed[@]}" -eq 0 ]
+	;;
+*)
+	echo "unknown command: $cmd" >&2
+	sed -n '2,6p' "$0"
+	exit 2
+	;;
+esac
