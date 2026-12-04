@@ -79,8 +79,11 @@ check_mode() {
 		echo "    compiler: $(grep -m1 -E "panic|Segmentation fault|invariant" "$log" | cut -c1-200)"
 		found=1
 	fi
-	local f
-	f="$(model_findings "$log")"
+	local f dump="$log"
+	if [[ "${ROC_TRANSPORT:-legacy}" == "structural" ]] && [ -s "${log}.obs" ]; then
+		dump="${log}.obs"
+	fi
+	f="$(model_findings "$dump")"
 	if [ -n "$f" ]; then
 		echo "$f" | sed 's/^/    /'
 		if echo "$f" | grep -qv "^certify:"; then found=1; fi
@@ -154,8 +157,11 @@ cmd_fuzz() {
 			grep -q "^All (" "$dir/$mode.log" || interesting=1
 			line="$line | $mode: ${result:-exit=$rc}"
 			if [ "$mode" = spec ] || [ "$mode" = speed ]; then
-				local f
-				f="$(model_findings "$dir/$mode.log")"
+				local f dump="$dir/$mode.log"
+				if [[ "${ROC_TRANSPORT:-legacy}" == "structural" ]] && [ -s "${dump}.obs" ]; then
+					dump="${dump}.obs"
+				fi
+				f="$(model_findings "$dump")"
 				if [ -n "$f" ]; then
 					if echo "$f" | grep -qv "^certify:"; then interesting=1; fi
 					line="$line [$(echo "$f" | head -3 | tr '\n' ';')]"

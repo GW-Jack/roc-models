@@ -59,10 +59,13 @@ DUMP_BLOCK = re.compile(r'RPD P \d+ \d+\n.*?\nRPD END', re.S)
 
 
 def parse_dump(path):
-    """The blocks of a dump file, or of raw stderr containing them."""
+    """The blocks of a dump file (legacy ROC_RANGE_PROVE_DUMP or ROC_OBSERVE stream)."""
     blocks = []
     with open(path, errors='replace') as f:
         text = f.read()
+    if text.lstrip().startswith('(roc-'):
+        import rpv_structural
+        return rpv_structural.parse_stream(path, text)
     for chunk in DUMP_BLOCK.findall(text):
         lines = chunk.split('\n')
         _, _, p, r = lines[0].split()

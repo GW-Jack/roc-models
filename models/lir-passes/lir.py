@@ -211,7 +211,10 @@ class Block:
 
 
 def parse_dump(text):
-    """The blocks of a dump file, in file order."""
+    """The blocks of a dump file (legacy ROC_LIR_PASS_DUMP or ROC_OBSERVE stream), in file order."""
+    if text.lstrip().startswith("(roc-"):
+        import lir_structural
+        return lir_structural.parse_stream(text)
     blocks = []
     lines = text.split("\n")
     i = 0

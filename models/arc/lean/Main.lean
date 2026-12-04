@@ -29,6 +29,12 @@ def reportProgram (idx : Nat) (P : Program) (mode : Mode) (steps paths forks : N
     if !r.violations.isEmpty then bad := bad + 1
   return bad
 
+def parseInput (text : String) : Except String (List Program) :=
+  if (Parse.trim text).startsWith "(roc-" then
+    parseStructural text
+  else
+    (parseDump text).map splitPrograms
+
 def main (args : List String) : IO UInt32 := do
   match args with
   | "oracle" :: file :: rest =>
@@ -39,11 +45,11 @@ def main (args : List String) : IO UInt32 := do
       match rest.dropWhile (· != flag) with
       | _ :: n :: _ => n.toNat?.getD d
       | _ => d
-    match parseDump text with
+    match parseInput text with
     | .error e => IO.eprintln s!"parse error: {e}"; return 2
-    | .ok P =>
-      let progs := splitPrograms P
-      IO.println s!"{file}: {P.procs.length} procs in {progs.length} programs"
+    | .ok progs =>
+      let procCount := (progs.map (·.procs.length)).sum
+      IO.println s!"{file}: {procCount} procs in {progs.length} programs"
       let mut bad := 0
       for (prog, i) in progs.zipIdx do
         if prog.isOwnershipNeutral then
@@ -59,12 +65,12 @@ def main (args : List String) : IO UInt32 := do
       match rest.dropWhile (· != flag) with
       | _ :: n :: _ => n.toNat?.getD d
       | _ => d
-    match parseDump text with
+    match parseInput text with
     | .error e => IO.eprintln s!"parse error: {e}"; return 2
-    | .ok P =>
+    | .ok progs =>
       let mut bad := 0
       let mut compared := 0
-      for (prog, i) in (splitPrograms P).zipIdx do
+      for (prog, i) in progs.zipIdx do
         for root in prog.procs do
           if !root.params.isEmpty || root.name != "<unnamed>" then continue
           let a := runRoot prog root .stamped (num "--steps" 20000) (num "--paths" 200) (num "--forks" 4)
@@ -83,11 +89,11 @@ def main (args : List String) : IO UInt32 := do
   | "certify" :: file :: rest =>
     let text ← IO.FS.readFile file
     let verbose := rest.contains "--verbose"
-    match parseDump text with
+    match parseInput text with
     | .error e => IO.eprintln s!"parse error: {e}"; return 2
-    | .ok P =>
+    | .ok progs =>
       let mut bad := 0
-      for (prog, i) in (splitPrograms P).zipIdx do
+      for (prog, i) in progs.zipIdx do
         if prog.isOwnershipNeutral then
           IO.println s!"program {i}: ownership-neutral (no RC statements), skipped"
           continue

@@ -40,13 +40,13 @@ def sh(cmd, env=None, timeout=900, inp=None):
 
 
 def build_with_dump(roc, src, exe, dump):
-    """Build `src` at --opt=speed with ROC_RANGE_PROVE_DUMP set and keep the
-    blocks of stderr in `dump`. Returns (ok, stderr).
-
-    Each block is printed by one call, so it is contiguous, but it can start
-    in the middle of a line: compiler warnings are written to stderr
-    concurrently, so the block is cut out by its markers, not by lines."""
-    rc, _, err = hooks.observe_range_prove(roc, src, exe)
+    """Build `src` at --opt=speed with range-prove observation enabled and save
+    the captured rounds in `dump`. Returns (ok, stderr)."""
+    mode = os.environ.get('ROC_TRANSPORT', 'legacy')
+    if mode == 'structural':
+        rc, _, err = hooks.observe_range_prove(roc, src, exe, obs_path=dump, transport='structural')
+        return rc in (0, 2) and os.path.exists(exe), err
+    rc, _, err = hooks.observe_range_prove(roc, src, exe, transport='legacy')
     with open(dump, 'w') as f:
         f.writelines(m + '\n' for m in rpv.DUMP_BLOCK.findall(err))
     return rc in (0, 2) and os.path.exists(exe), err

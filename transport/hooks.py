@@ -152,14 +152,26 @@ def observe_range_prove(
     src_path: str,
     exe_path: str,
     *,
+    obs_path: str | None = None,
+    transport: str | None = None,
     timeout: int = 900,
 ) -> tuple[int | str, str, str]:
     """Build `src_path` at --opt=speed with range-prove observation enabled.
 
+    When `transport` (or `$ROC_TRANSPORT`) is `"structural"`, captures
+    `range.round` events via `ROC_OBSERVE` into `obs_path`.
     Returns `(returncode_or_timeout, stdout, stderr)`.
     """
+    mode = transport if transport is not None else os.environ.get("ROC_TRANSPORT", "legacy")
     env = dict(os.environ)
-    env["ROC_RANGE_PROVE_DUMP"] = "1"
+    if mode == "structural":
+        if not obs_path:
+            raise ValueError("observe_range_prove(transport='structural') requires obs_path")
+        if os.path.exists(obs_path):
+            os.remove(obs_path)
+        env["ROC_OBSERVE"] = f"range.round@{obs_path}"
+    else:
+        env["ROC_RANGE_PROVE_DUMP"] = "1"
     cmd = [roc, "build", "--opt=speed", "--no-cache", f"--output={exe_path}", src_path]
     try:
         p = subprocess.run(

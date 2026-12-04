@@ -23,15 +23,18 @@ All coupling between `roc-models` and the `roc` compiler binary lives in this di
 
 By default `hooks.sh` and `hooks.py` invoke the compiler's legacy `base.dev_diagnostics` dump hooks (`ROC_LIR_DUMP`, `ROC_LIR_PASS_DUMP`, `ROC_LIFTED_IR_EXPORT`, `ROC_LAMBDA_SET_EXPORT`, `ROC_RANGE_PROVE_DUMP`).
 
-Against a `roc` build supporting `ROC_OBSERVE` (see `roc-lang/roc#13701`), set `ROC_TRANSPORT=structural` to capture and decode self-describing structural observations instead:
+Against a `roc` build supporting `ROC_OBSERVE` (see `roc-lang/roc#13701`), set `ROC_TRANSPORT=structural` to capture and decode self-describing structural observations across all four white-box model families (`lifted-semantics`, `lir-passes`, `arc`, and `range-prove`):
 
 ```sh
 # Validate any live .obs stream strictly against its emitted schemas:
 python3 transport/structural.py path/to/capture.obs
 
-# Run lifted-semantics over ROC_OBSERVE:
+# Run white-box models over ROC_OBSERVE:
 ROC=/path/to/roc ROC_TRANSPORT=structural ./models/lifted-semantics/run.sh selftest
+ROC=/path/to/roc ROC_TRANSPORT=structural ./models/lir-passes/run.sh selftest
+ROC=/path/to/roc ROC_TRANSPORT=structural ./models/arc/run.sh selftest
+ROC=/path/to/roc FX_PLATFORM=/path/to/roc/test/fx/platform/main.roc ROC_TRANSPORT=structural ./models/range-prove/run.sh selftest
 
 # Verify exact verdict parity between legacy exports and ROC_OBSERVE:
-ROC=/path/to/roc python3 transport/test_structural.py --live-parity
+ROC=/path/to/roc FX_PLATFORM=/path/to/roc/test/fx/platform/main.roc python3 transport/test_structural.py --live-parity
 ```
