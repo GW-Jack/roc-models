@@ -310,6 +310,9 @@ def _drop_step_from_case(case: ref.DictCase | ref.SetCase, idx: int) -> ref.Dict
         return None
     nc = copy.deepcopy(case)
     nc.steps.pop(idx)
+    # Recompute static_refs to only those still used in steps before filtering observations.
+    still_static = {st.args[0] for st in nc.steps if st.op == "static"}
+    nc.static_refs = [s for s in nc.static_refs if s in still_static]
     defined = {st.out_var for st in nc.steps} | set(nc.static_refs)
     nc.watch_vars = [w for w in nc.watch_vars if w in defined]
     if not nc.watch_vars:
@@ -318,9 +321,6 @@ def _drop_step_from_case(case: ref.DictCase | ref.SetCase, idx: int) -> ref.Dict
     nc.eq_pairs = [(a, b) for a, b in nc.eq_pairs if a in defined and b in defined]
     if isinstance(nc, ref.DictCase):
         nc.kv_proj_vars = [w for w in nc.kv_proj_vars if w in defined]
-    # Recompute static_refs to only those still used in steps or observations.
-    still_static = {st.args[0] for st in nc.steps if st.op == "static"}
-    nc.static_refs = [s for s in nc.static_refs if s in still_static]
     return nc
 
 
