@@ -22,6 +22,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 import random
+import re
 import sys
 from typing import Any
 
@@ -141,8 +142,8 @@ class Generator:
 
     @staticmethod
     def _param(name: str, body: str) -> str:
-        """Prefix `name` with `_` iff it is not referenced in `body`."""
-        return name if name in body else f"_{name}"
+        """Prefix `name` with `_` iff it is not referenced as an identifier in `body`."""
+        return name if re.search(rf"\b{re.escape(name)}\b", body) else f"_{name}"
 
     def q(self, in_lib: bool) -> str:
         return "Lib." if (self.prog.split and in_lib) else ""

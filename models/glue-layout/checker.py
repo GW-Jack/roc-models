@@ -913,6 +913,32 @@ def check_s1_source_faithfulness(prog: gen.Prog, dump: GlueDump) -> list[Violati
     prov_by_sym = {p.ffi_symbol: p for p in dump.provides}
     host_by_sym = {h.ffi_symbol: h for h in dump.hosted}
 
+    def contains_rec_by_value(ty: gen.TypeExpr, active: frozenset[str] = frozenset()) -> bool:
+        """True iff `ty` holds a by-value (not behind Box/List) reference to a recursive nominal."""
+        if isinstance(ty, gen.NomApp):
+            if ty.name in rec_noms:
+                return True
+            if ty.name in active or ty.name not in nom_map:
+                return False
+            decl = nom_map[ty.name]
+            env = dict(zip(decl.params, ty.args))
+            return contains_rec_by_value(gen.subst_type(decl.backing, env), active | {ty.name})
+        if isinstance(ty, (gen.Prim, gen.VarT, gen.BoxT, gen.ListT)):
+            return False
+        if isinstance(ty, gen.TryT):
+            return contains_rec_by_value(ty.ok, active) or contains_rec_by_value(ty.err, active)
+        if isinstance(ty, gen.TupleT):
+            return any(contains_rec_by_value(e, active) for e in ty.elems)
+        if isinstance(ty, gen.RecordT):
+            return any(contains_rec_by_value(ft, active) for _, ft in ty.fields)
+        if isinstance(ty, gen.TagUnionT):
+            return any(
+                contains_rec_by_value(pt, active)
+                for tag in ty.tags
+                for pt in tag.payloads
+            )
+        return False
+
     def check_ty(
         src: gen.TypeExpr,
         gid: int,
@@ -930,14 +956,21 @@ def check_s1_source_faithfulness(prog: gen.Prog, dump: GlueDump) -> list[Violati
         visited.add(key)
         gt = dump.types[gid]
 
+        # Auto-boxing of a recursive slot is allowed ONLY when the slot's type
+        # directly or transitively holds a by-value reference to a recursive
+        # nominal (not an explicit Box) and we're inside an aggregate slot.
+        if (
+            allow_autobox
+            and gt.repr.kind == "box"
+            and not isinstance(src, gen.BoxT)
+            and contains_rec_by_value(src)
+        ):
+            assert gt.repr.child_id is not None
+            check_ty(src, gt.repr.child_id, f"{path}[autobox]", visited, allow_autobox=False)
+            return
+
         # Unfold NomApp via TRUE simultaneous substitution.
         if isinstance(src, gen.NomApp):
-            # Auto-boxing of a recursive slot is allowed ONLY when the nominal is
-            # part of a recursive cycle and we're in a slot (not a top-level Box).
-            if allow_autobox and src.name in rec_noms and gt.repr.kind == "box":
-                assert gt.repr.child_id is not None
-                check_ty(src, gt.repr.child_id, f"{path}[autobox]", visited, allow_autobox=False)
-                return
             decl = nom_map[src.name]
             env = dict(zip(decl.params, src.args))
             unfolded = gen.subst_type(decl.backing, env)
