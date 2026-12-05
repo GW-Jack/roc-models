@@ -1,0 +1,5 @@
+POLY:A(xy:4)
+MK:B(5)
+W<POLY:A(xy:4)>
+True
+False

@@ -48,11 +48,14 @@ All run output goes into each model's gitignored `out/` directory.
 | [builtins-contract](models/builtins-contract/) | Runtime `List`/`Str` `result_unique` aliasing & exact `Dec` rational arithmetic | Compositional generator, differential against exact Python reference across 5 backend configs | Python | none |
 | [cache-incremental](models/cache-incremental/) | Build cache reuse decisions | Generator of edit sequences, warm vs clean builds | Python | `ROC_VERIFY_BOXY_OBJECT_REUSE` |
 | [codec-roundtrip](models/codec-roundtrip/) | Derived JSON codecs, equality, and hashing | Generator, round-trip and reference encoder across backends | Python, Node | none |
+| [dict-set-contract](models/dict-set-contract/) | `Dict`/`Set` value semantics, DAG aliasing, rehash/tombstone churn, and custom/colliding keys | Compositional DAG generator, differential against Python `dict`/`set` across 5 configs | Python | none |
 | [error-recovery](models/error-recovery/) | Error-recovery boundary (ill-typed programs must report errors, never crash) | Generator of ill-typed programs across `check`, `test`, and `build` | Python | none |
 | [exhaustive](models/exhaustive/) | Match exhaustiveness and redundancy in the checker | Generator, differential against `roc check` | Python | none |
+| [fmt-parse-roundtrip](models/fmt-parse-roundtrip/) | `roc fmt` safety, parse preservation, byte-for-byte idempotence, and semantic preservation | Compositional generator + `--mut-syntax` whitespace/comment stressor across `fmt`, `check`, `run`, `test` | Python | none |
 | [infer](models/infer/) | Type inference and the type printer | Generator, differential against `roc check` and `roc repl` | Python | none |
 | [match-compile](models/match-compile/) | Compiled `match` arm choice and bindings at runtime | Generator, differential across all paths against a reference | Python, Node | none |
 | [specconstr](models/specconstr/) | SpecConstr termination and growth | Maude rewrite model + generator | Maude, Python | none |
+| [static-dispatch-methods](models/static-dispatch-methods/) | Static method dispatch, `where` clauses, defaulted fields, generic & cross-module nominals | Compositional multi-module generator, differential against Python reference across 5 configs | Python | none |
 
 ### White-box IR observation models (via [`transport/`](transport/))
 
@@ -67,6 +70,7 @@ All run output goes into each model's gitignored `out/` directory.
 | [lir-passes](models/lir-passes/) | LIR-to-LIR passes (semantic preservation) | Reference LIR interpreter on per-pass dumps or `ROC_OBSERVE`, generator | Python | `ROC_LIR_PASS_DUMP` / `ROC_OBSERVE=lir.checkpoint,lir.pass` |
 | [range-prove](models/range-prove/) | `range_prove` check removals | Re-proves every removed check with Z3 | Python, Z3 | `ROC_RANGE_PROVE_DUMP` / `ROC_OBSERVE=range.round` |
 | [rows-evidence](models/rows-evidence/) | Rows, dispatch evidence, and Lifted IR typing | Lean 4 independent type checker on Lifted IR exports, generator | Lean 4, Python | `ROC_LIFTED_IR_EXPORT` (v2 and v3) |
+| [trmc-tailcall](models/trmc-tailcall/) | TRMC holes, self/mutual tail calls, `while`/`for` loops, and constant-stack recursion | Compositional generator + trampolined Python reference across 5 configs + `ROC_OBSERVE=lir.final` audit | Python | `ROC_OBSERVE=lir.final` |
 
 ## Repository layout
 

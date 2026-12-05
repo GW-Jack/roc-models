@@ -1,0 +1,5 @@
+True
+False
+True
+T0(7)
+T256(9)

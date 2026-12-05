@@ -1,0 +1,8 @@
+# Known cross-module computed callable-eval method crashes (discovered by static-dispatch-methods):
+# - run-interp, dev, speed-boxy: src/postcheck/boxy/body.zig:3692 ("a callable-eval binding whose entry wrapper takes requirements was read without a use site")
+# - dev-spec, speed: src/postcheck/monotype/lower.zig:41522 ("reached unreachable code" in lowerPendingCallableEvalBindingValueAtNode)
+run-interp
+dev
+dev-spec
+speed
+speed-boxy
