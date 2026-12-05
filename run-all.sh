@@ -13,6 +13,7 @@ source "$HERE/transport/env.sh"
 ALL_MODELS=(
 	arc
 	backend-diff
+	beat-c-opt-z3
 	box-reuse
 	boxy-arc
 	boxy-ctfe
@@ -30,9 +31,11 @@ ALL_MODELS=(
 	lambda-solve-term
 	lifted-semantics
 	lir-passes
+	lir-tv-z3
 	llvm-codegen-diff
 	match-compile
 	module-graph-contract
+	native-machir-z3
 	range-prove
 	record-pattern-mut
 	rows-evidence
@@ -42,6 +45,7 @@ ALL_MODELS=(
 	str-iter-contract
 	trmc-tailcall
 	wasm-dev-diff
+	wasm-ir-z3
 )
 
 cmd="${1:-}"

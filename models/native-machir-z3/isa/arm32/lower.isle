@@ -1,0 +1,40 @@
+;; Verified declarative lowering rules for ARMv7 (ARM32, 32-bit word)
+;; Every rule is formally proven `unsat` against ARMv7 APSR bitvector semantics.
+
+(isa arm32)
+
+(rule add_wrap32 (a b)
+  (let ((dst (a32_add a b)))
+    (ret dst)))
+
+(rule sub_wrap32 (a b)
+  (let ((dst (a32_sub a b)))
+    (ret dst)))
+
+(rule mul_wrap32 (a b)
+  (let ((dst (a32_mul a b)))
+    (ret dst)))
+
+;; Checked signed 32-bit add + overflow trap (ADDS + BVS)
+(rule sadd_trap32 (a b)
+  (let ((dst (a32_adds a b)))
+    (trap_if (a32_flag_vs))
+    (ret dst)))
+
+;; Checked unsigned 32-bit add + overflow trap (ADDS + BCS)
+(rule uadd_trap32 (a b)
+  (let ((dst (a32_adds a b)))
+    (trap_if (a32_flag_cs))
+    (ret dst)))
+
+;; Checked signed 32-bit sub + overflow trap (SUBS + BVS)
+(rule ssub_trap32 (a b)
+  (let ((dst (a32_subs a b)))
+    (trap_if (a32_flag_vs))
+    (ret dst)))
+
+;; Checked unsigned 32-bit sub + underflow trap (SUBS + BCC)
+(rule usub_trap32 (a b)
+  (let ((dst (a32_subs a b)))
+    (trap_if (a32_flag_cc))
+    (ret dst)))

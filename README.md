@@ -80,6 +80,15 @@ All run output goes into each model's gitignored `out/` directory.
 | [rows-evidence](models/rows-evidence/) | Rows, dispatch evidence, and Lifted IR typing | Lean 4 independent type checker on Lifted IR exports, generator | Lean 4, Python | `ROC_LIFTED_IR_EXPORT` (v2 and v3) |
 | [trmc-tailcall](models/trmc-tailcall/) | TRMC holes, self/mutual tail calls, `while`/`for` loops, and constant-stack recursion | Compositional generator + trampolined Python reference across 5 configs + `ROC_OBSERVE=lir.final` audit | Python | `ROC_OBSERVE=lir.final` |
 
+### Standalone Z3 verification suites (no `roc` binary required for `selftest`)
+
+| Model | Stage it checks | How | Toolchain | Extra input |
+|---|---|---|---|---|
+| [beat-c-opt-z3](models/beat-c-opt-z3/) | Scoped static arenas, runtime storage rules, counted-loop auto-vectorization, and 2–3 level perfect-nest loop interchange | Non-vacuous Z3 `unsat` proofs paired with `sat` mutation / `breaks` counterexample checks (bitvector, Array memory, IEEE-754 `RNE`) | Python, Z3 | none |
+| [lir-tv-z3](models/lir-tv-z3/) | Statement-only LIR (`CFStmt`) pass refinement under Roc's 3-region uniqueness memory model | Alive2-style Z3 `QF_ABV` translation validator (`verify_lir.py`) + executable K Framework semantics (`roc-lir.k`) | Python, Z3 | optional `(pass-pair ...)` snapshot |
+| [native-machir-z3](models/native-machir-z3/) | `--opt=native` ISLE lowering (`aarch64`, `x86_64`, `riscv64`, `arm32`), `MachOpt`, `AArch64Peephole`, and CEGIS superopt ([PR #13684](https://github.com/roc-lang/roc/pull/13684)) | VeriISLE-style Z3 verifier on `lower.isle` + 350 Z3 `unsat` MachOpt/peephole proofs + CEGIS superoptimizer | Python, Z3 | optional `--isa-root "$ROC_REPO/src/backend/native/isa"` |
+| [wasm-ir-z3](models/wasm-ir-z3/) | `--opt=native` `WasmIR`, `WasmOpt`, `WasmControlFlow`, `WasmFastPaths`, and WasmCert-aligned `WasmCodeGen` ([PR #13684](https://github.com/roc-lang/roc/pull/13684)) | 31 WasmIR/WasmOpt Z3 `unsat` proofs + 5 WasmCert-aligned `WasmCodeGen` Z3 proofs | Python, Z3 | none |
+
 ## Repository layout
 
 | Path | Purpose |
