@@ -596,11 +596,11 @@ class Generator:
             if choice < 0.40:
                 s1 = self.expr(STR, env, depth - 1)
                 s2 = self.expr(STR, env, depth - 1)
-                return f"({s1} == {s2})"
+                return f"(({s1}) == ({s2}))"
             if choice < 0.70:
                 u1 = self.expr(U64, env, depth - 1)
                 u2 = self.expr(U64, env, depth - 1)
-                return f"({u1} == {u2})"
+                return f"(({u1}) == ({u2}))"
             return self.rt_bool()
 
         if k == "unit":

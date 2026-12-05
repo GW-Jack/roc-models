@@ -217,10 +217,10 @@ def render_type(ty: TypeExpr, *, qual_prefix: str = "") -> str:
 def _can_inhabit(
     ty: TypeExpr,
     nom_map: Mapping[str, NominalDecl],
-    active: frozenset[str],
+    active: frozenset[NomApp],
 ) -> bool:
     """Return True if a finite value expression can be constructed without
-    re-entering any nominal in `active`."""
+    re-entering any nominal application in `active`."""
     if isinstance(ty, (Prim, VarT)):
         return True
     if isinstance(ty, ListT):
@@ -239,12 +239,12 @@ def _can_inhabit(
             all(_can_inhabit(p, nom_map, active) for p in t.payloads) for t in ty.tags
         )
     if isinstance(ty, NomApp):
-        if ty.name in active:
+        if ty in active:
             return False
         decl = nom_map[ty.name]
         env = dict(zip(decl.params, ty.args))
         backing = subst_type(decl.backing, env)
-        return _can_inhabit(backing, nom_map, active | {ty.name})
+        return _can_inhabit(backing, nom_map, active | {ty})
     return False
 
 
@@ -253,7 +253,7 @@ def render_value(
     nom_map: Mapping[str, NominalDecl],
     *,
     qual_prefix: str = "",
-    active: frozenset[str] = frozenset(),
+    active: frozenset[NomApp] = frozenset(),
     depth_budget: int = 2,
 ) -> str:
     """Construct a valid, well-typed Roc value expression for `ty`.
@@ -375,7 +375,7 @@ def render_value(
         decl = nom_map[ty.name]
         env = dict(zip(decl.params, ty.args))
         backing = subst_type(decl.backing, env)
-        next_active = active | {ty.name}
+        next_active = active | {ty}
         head = f"{qual_prefix}{ty.name}"
         if isinstance(backing, RecordT):
             if not backing.fields:
