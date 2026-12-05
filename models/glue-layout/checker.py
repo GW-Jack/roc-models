@@ -1,15 +1,16 @@
 """Formal model checker for `glue-layout`.
 
 Implements the judgments documented in `RULES.md`:
-  - W1 (ZIG-COMPILE): Zig syntax + 64-bit & 32-bit semantic/comptime ABI check
-  - W2 (C-COMPILE):   C syntax + 64-bit & 32-bit _Static_assert ABI check
+  - W1 (ZIG-COMPILE):  Zig syntax + 64-bit & 32-bit semantic/comptime ABI check
+  - W2 (C-COMPILE):    C syntax + 64-bit & 32-bit _Static_assert ABI check
+  - W3 (RUST-COMPILE): Rust syntax/types + `const _: () = assert!(...)` ABI check
   - S1 (SHAPE-FAITHFUL):
       (a) Dual-width AbiLayout self-consistency against Roc's shape.zig /
           field_order.zig equations
       (b) Coinductive structural faithfulness of `roc glue`'s TypeTable against
           the source Roc type AST under true simultaneous generic substitution
   - S2 (ALIAS-FAITHFUL):
-      Generated Zig/C extern signatures and top-level type aliases faithfully
+      Generated Zig/C/Rust extern signatures and top-level type aliases faithfully
       reflect container wrappers (e.g. a 1-tag union wrapping `List(T)` or
       `Box(T)` must not emit an alias collapsing to `T`)
   - A1 (ABI-LSS) & A2 (ABI-BOXY):
@@ -22,9 +23,12 @@ Implements the judgments documented in `RULES.md`:
 from __future__ import annotations
 
 from dataclasses import dataclass
+import functools
 import os
 from pathlib import Path
 import re
+import shutil
+import struct
 import subprocess
 import sys
 from typing import Any
@@ -1201,6 +1205,7 @@ def check_s2_generated_aliases(
     dump: GlueDump,
     zig_src: str | None,
     c_src: str | None,
+    rust_src: str | None = None,
 ) -> list[Violation]:
     out: list[Violation] = []
 
@@ -1220,6 +1225,11 @@ def check_s2_generated_aliases(
     if c_src is not None:
         for m in re.finditer(r"^typedef ([A-Za-z_][A-Za-z0-9_* ]*?) ([A-Za-z_][A-Za-z0-9_]*);$", c_src, re.M):
             c_typedefs[m.group(2)] = m.group(1).strip()
+
+    rust_aliases: dict[str, str] = {}
+    if rust_src is not None:
+        for m in re.finditer(r"^pub type ([A-Za-z_][A-Za-z0-9_]*) = ([A-Za-z_][A-Za-z0-9_]*);$", rust_src, re.M):
+            rust_aliases[m.group(1)] = m.group(2)
 
     # 1. Check 1-tag unions wrapping List(T) or Box(T): an emitted alias named
     # after the 1-tag union must NEVER collapse directly to the element type T (#13569).
@@ -1261,6 +1271,19 @@ def check_s2_generated_aliases(
                                 f"c:{tu_ident}",
                                 f"1-tag union {gt.repr.name} wraps {pt.repr.kind}({elem.repr.name}), "
                                 f"but CGlue emitted `typedef {ctarget} {tu_ident};` collapsing container to element",
+                            )
+                        )
+                    # Check Rust type alias
+                    rtarget = rust_aliases.get(tu_ident)
+                    if rtarget is not None and (
+                        rtarget == elem_ident or rtarget.startswith(f"{elem_ident}Type")
+                    ):
+                        out.append(
+                            Violation(
+                                "S2",
+                                f"rust:{tu_ident}",
+                                f"1-tag union {gt.repr.name} wraps {pt.repr.kind}({elem.repr.name}), "
+                                f"but RustGlue emitted `pub type {tu_ident} = {rtarget};` collapsing container to element",
                             )
                         )
 
@@ -1318,7 +1341,7 @@ def check_s2_generated_aliases(
 
 
 # ---------------------------------------------------------------------------
-# W1 & W2: Host compiler verification (Zig 64-bit & 32-bit, C 64-bit & 32-bit)
+# W1, W2 & W3: Host compiler verification (Zig, C, and Rust)
 # ---------------------------------------------------------------------------
 
 def _zig_env(work_dir: str) -> dict[str, str]:
@@ -1419,6 +1442,100 @@ def run_c_compile_checks(
         if r.returncode != 0:
             msg = (r.stderr or r.stdout).strip()
             out.append(Violation("W2", f"zig-cc:{label}", msg[:600]))
+
+    return out
+
+
+@functools.lru_cache(maxsize=1)
+def resolve_rustc() -> str | None:
+    """Resolve `rustc` on PATH, or None if not installed."""
+    return shutil.which("rustc")
+
+
+@functools.lru_cache(maxsize=4)
+def has_rust_wasm32_target(rustc: str) -> bool:
+    """Return True if the installed `rustc` sysroot includes `wasm32-unknown-unknown`."""
+    try:
+        r = subprocess.run(
+            [rustc, "--print", "sysroot"],
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    if r.returncode != 0:
+        return False
+    sysroot = r.stdout.strip()
+    if not sysroot:
+        return False
+    return (Path(sysroot) / "lib" / "rustlib" / "wasm32-unknown-unknown" / "lib").is_dir()
+
+
+def run_rust_compile_checks(
+    rust_out_dir: str,
+    work_dir: str,
+    *,
+    rustc: str | None = None,
+    timeout: int = 60,
+) -> list[Violation]:
+    out: list[Violation] = []
+    rustc_bin = rustc or resolve_rustc()
+    if rustc_bin is None:
+        return out
+
+    out_path = Path(rust_out_dir)
+    rs_files = sorted(p for p in out_path.glob("*.rs") if p.is_file())
+    if not rs_files or not (out_path / "roc_platform_abi.rs").is_file():
+        return [Violation("W3", str(out_path / "roc_platform_abi.rs"), "generated roc_platform_abi.rs missing")]
+
+    native_bits = 8 * struct.calcsize("P")
+    targets: list[tuple[str, list[str]]] = [(f"native-{native_bits}", [])]
+    if has_rust_wasm32_target(rustc_bin):
+        targets.append(
+            (
+                "wasm32-32",
+                [
+                    "--cfg",
+                    "no_roc_std_helpers",
+                    "--target",
+                    "wasm32-unknown-unknown",
+                    "-C",
+                    "target-feature=+simd128",
+                ],
+            )
+        )
+
+    for rs_file in rs_files:
+        for label, extra in targets:
+            meta_out = out_path / f"_check_{rs_file.stem}_{label}.rmeta"
+            loc = f"rustc:{label}" if rs_file.name == "roc_platform_abi.rs" else f"rustc:{label}:{rs_file.name}"
+            cmd = [
+                rustc_bin,
+                "--crate-type",
+                "lib",
+                "--edition",
+                "2021",
+                "--emit=metadata",
+                *extra,
+                str(rs_file),
+                "-o",
+                str(meta_out),
+            ]
+            try:
+                r = subprocess.run(
+                    cmd,
+                    capture_output=True,
+                    text=True,
+                    timeout=timeout,
+                    cwd=work_dir,
+                )
+            except subprocess.TimeoutExpired:
+                out.append(Violation("W3", loc, "timed out"))
+                continue
+            if r.returncode != 0:
+                msg = (r.stderr or r.stdout).strip()
+                out.append(Violation("W3", loc, msg[:800]))
 
     return out
 

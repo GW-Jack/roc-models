@@ -4,7 +4,7 @@ Each rule is a judgment the `glue-layout` model checks on every generated platfo
 
 ## T1 (`TERM`): `roc glue` terminates cleanly without crashing
 
-Running `roc glue` on any valid checked platform must terminate within the per-run timeout (default 30s), exit with status 0, and never panic or hit a compiler invariant, across `InspectGlue.roc`, `ZigGlue.roc`, and `CGlue.roc`.
+Running `roc glue` on any valid checked platform must terminate within the per-run timeout (default 30s), exit with status 0, and never panic or hit a compiler invariant, across `InspectGlue.roc`, `ZigGlue.roc`, `CGlue.roc`, and (when `rustc` is available on `PATH`) `RustGlue.roc`.
 
 - `design.md` "Every Rejection Is Explicit Recovery" and `AGENTS.md` (compiler invariants are debug assertions).
 - `src/glue/glue.zig`: `rocGlueInner`, `TypeTable.substituteFormal`, `TypeTable.bindNominalFormals`, `TypeTable.getOrInsert`, `TypeTable.attachAbiLayouts`.
@@ -23,6 +23,13 @@ Running `roc glue` on any valid checked platform must terminate within the per-r
 
 - `src/glue/README.md` "Pointer-Width Contract" and "C representation of records and tag unions".
 - `src/glue/src/CGlue.roc`, `src/glue/platform/TypeNamePlan.roc`.
+
+## W3 (`RUST-COMPILE`): generated Rust glue is well-formed and passes compile-time ABI assertions
+
+When `rustc` is available on `PATH` (otherwise skipped with a note), `RustGlue.roc`'s emitted `roc_platform_abi.rs` (and any other generated `.rs` files) must compile cleanly under `rustc --crate-type lib --edition 2021 --emit=metadata` on the native target, and additionally on `wasm32-unknown-unknown` (`--cfg no_roc_std_helpers -C target-feature=+simd128`) when the `wasm32-unknown-unknown` target library is installed in `rustc`'s sysroot. Compilation type-checks all generated structs, unions, enums, type aliases, extern signatures, ownership helpers, and evaluates every emitted `const _: () = assert!(...)` size, alignment, and `core::mem::offset_of!` layout assertion.
+
+- `src/glue/README.md` "Pointer-Width Contract" and "One Namespace Per Generated File".
+- `src/glue/src/RustGlue.roc`, `src/glue/platform/TypeNamePlan.roc`.
 
 ## S1 (`SHAPE-FAITHFUL`): `roc glue`'s `TypeTable` is structurally faithful and dual-width layout-consistent
 
@@ -43,17 +50,17 @@ Where it is stated:
 - `design.md` "Layout Selection"; `src/glue/README.md` "Pointer-Width Contract" and "Type Names".
 - `src/layout/shape.zig` (`SortKey`, `StructMeasure`, `TagUnionMeasure`, `discriminantSize`), `src/layout/field_order.zig`, `src/layout/store.zig` (`layoutContainsRefcounted`, `sizeAt`), `src/glue/glue.zig` (`TypeTable`).
 
-## S2 (`ALIAS-FAITHFUL`): generated Zig and C signatures and aliases preserve container wrappers
+## S2 (`ALIAS-FAITHFUL`): generated Zig, C, and Rust signatures and aliases preserve container wrappers
 
-Checked against `roc_platform_abi.zig`, `roc_platform_abi.h`, and `glue_dump.sexp`:
+Checked against `roc_platform_abi.zig`, `roc_platform_abi.h`, `roc_platform_abi.rs`, and `glue_dump.sexp`:
 
 - Every `provides` procedure appears in `roc_platform_abi.zig` with an `extern fn` return type matching its ABI representation (`void` for ZST, `RocList*` for `List`, pointer/`RocBox` for `Box`, after unwrapping 1-tag single-payload unions).
-- A 1-tag union whose sole payload is `List(T)` or `Box(T)` (where `T` is a named record or tag union) must NOT emit a top-level alias (`pub const <UnionName> = <T>;` in Zig or `typedef <T> <UnionName>;` in C) that collapses the container wrapper directly to its element type `T`.
+- A 1-tag union whose sole payload is `List(T)` or `Box(T)` (where `T` is a named record or tag union) must NOT emit a top-level alias (`pub const <UnionName> = <T>;` in Zig, `typedef <T> <UnionName>;` in C, or `pub type <UnionName> = <T>;` in Rust) that collapses the container wrapper directly to its element type `T`.
 
 Where it is stated:
 
 - `src/glue/README.md` "Type Names" and "Tag union active-payload handling, discriminant layout, single-variant unwrapping".
-- `src/glue/platform/TypeNamePlan.roc` (`collect_aliases_for_type_id`), `src/glue/src/ZigGlue.roc`, `src/glue/src/CGlue.roc`.
+- `src/glue/platform/TypeNamePlan.roc` (`collect_aliases_for_type_id`), `src/glue/src/ZigGlue.roc`, `src/glue/src/CGlue.roc`, `src/glue/src/RustGlue.roc`.
 - Motivated by `roc-lang/roc#13569`.
 
 ## A1 (`ABI-LSS`): `roc glue` agrees with `--specialize=yes` (LSS) committed LIR layouts

@@ -32,7 +32,16 @@ import roc_env  # noqa: E402
 import gen  # noqa: E402
 import checker  # noqa: E402
 
-ALL_RULES = ("T1", "W1", "W2", "S1", "S2", "A1", "A2")
+ALL_RULES = ("T1", "W1", "W2", "W3", "S1", "S2", "A1", "A2")
+
+_WARNED_NO_RUSTC = False
+
+
+def _warn_no_rustc_once() -> None:
+    global _WARNED_NO_RUSTC
+    if not _WARNED_NO_RUSTC:
+        _WARNED_NO_RUSTC = True
+        print("note: rustc not found on PATH; skipping W3 (RustGlue.roc) checks", file=sys.stderr)
 
 
 @dataclass
@@ -46,21 +55,25 @@ class RunResult:
         return {v.rule for v in self.violations}
 
 
-def resolve_glue_specs(roc: str) -> tuple[Path, Path | None, Path | None]:
+def resolve_glue_specs(roc: str) -> tuple[Path, Path | None, Path | None, Path | None]:
     inspect_spec = HERE / "InspectGlue.roc"
     repo = roc_env.resolve_roc_repo(roc)
 
     zig_env = os.environ.get("ROC_ZIG_GLUE")
     c_env = os.environ.get("ROC_C_GLUE")
+    rust_env = os.environ.get("ROC_RUST_GLUE")
 
     zig_spec = Path(zig_env).resolve() if zig_env else (repo / "src/glue/src/ZigGlue.roc" if repo else None)
     c_spec = Path(c_env).resolve() if c_env else (repo / "src/glue/src/CGlue.roc" if repo else None)
+    rust_spec = Path(rust_env).resolve() if rust_env else (repo / "src/glue/src/RustGlue.roc" if repo else None)
 
     if zig_spec is not None and not zig_spec.is_file():
         zig_spec = None
     if c_spec is not None and not c_spec.is_file():
         c_spec = None
-    return inspect_spec, zig_spec, c_spec
+    if rust_spec is not None and not rust_spec.is_file():
+        rust_spec = None
+    return inspect_spec, zig_spec, c_spec, rust_spec
 
 
 def _run_roc_glue(
@@ -107,9 +120,10 @@ def evaluate_platform_file(
     prog: gen.Prog | None = None,
     timeout: int = 30,
     skip_c: bool = False,
+    skip_rust: bool = False,
     skip_observe: bool = False,
 ) -> RunResult:
-    inspect_spec, zig_spec, c_spec = resolve_glue_specs(roc)
+    inspect_spec, zig_spec, c_spec, rust_spec = resolve_glue_specs(roc)
     violations: list[checker.Violation] = []
     checked: list[str] = ["T1"]
 
@@ -146,7 +160,32 @@ def evaluate_platform_file(
             if c_file.is_file():
                 c_src = c_file.read_text(encoding="utf-8", errors="replace")
 
-    # 4. Parse glue_dump.sexp and run S1 + S2
+    # 4. Run RustGlue.roc (T1 + W3) when rustc is available on PATH
+    rust_file: Path | None = None
+    rust_src: str | None = None
+    if not skip_rust and rust_spec is not None:
+        rustc_bin = checker.resolve_rustc()
+        if rustc_bin is None:
+            _warn_no_rustc_once()
+        else:
+            out_rust = work_dir / "out_rust"
+            ok_r, v_r = _run_roc_glue(roc, rust_spec, out_rust, platform_main, tag="rust", timeout=timeout)
+            violations.extend(v_r)
+            if ok_r:
+                rust_file = out_rust / "roc_platform_abi.rs"
+                checked.append("W3")
+                violations.extend(
+                    checker.run_rust_compile_checks(
+                        str(out_rust),
+                        str(work_dir),
+                        rustc=rustc_bin,
+                        timeout=max(60, timeout),
+                    )
+                )
+                if rust_file.is_file():
+                    rust_src = rust_file.read_text(encoding="utf-8", errors="replace")
+
+    # 5. Parse glue_dump.sexp and run S1 + S2
     dump: checker.GlueDump | None = None
     if ok_i:
         dump_path = out_inspect / "glue_dump.sexp"
@@ -163,11 +202,11 @@ def evaluate_platform_file(
         violations.extend(checker.check_s1_abi_self_consistency(dump))
         if prog is not None:
             violations.extend(checker.check_s1_source_faithfulness(prog, dump))
-        if zig_src is not None or c_src is not None:
+        if zig_src is not None or c_src is not None or rust_src is not None:
             checked.append("S2")
-            violations.extend(checker.check_s2_generated_aliases(dump, zig_src, c_src))
+            violations.extend(checker.check_s2_generated_aliases(dump, zig_src, c_src, rust_src))
 
-    # 5. Companion Probe.roc under --specialize=yes (A1) and --specialize=no (A2)
+    # 6. Companion Probe.roc under --specialize=yes (A1) and --specialize=no (A2)
     if prog is not None and dump is not None and not skip_observe:
         probe_dir = work_dir / "probe"
         probe_dir.mkdir(parents=True, exist_ok=True)
@@ -227,6 +266,7 @@ def evaluate_prog(
     label: str,
     timeout: int = 30,
     skip_c: bool = False,
+    skip_rust: bool = False,
     skip_observe: bool = False,
 ) -> RunResult:
     plat_dir = work_dir / "platform"
@@ -241,6 +281,7 @@ def evaluate_prog(
         prog=prog,
         timeout=timeout,
         skip_c=skip_c,
+        skip_rust=skip_rust,
         skip_observe=skip_observe,
     )
 
@@ -281,6 +322,7 @@ def check_target(
     *,
     timeout: int = 30,
     skip_c: bool = False,
+    skip_rust: bool = False,
     skip_observe: bool = False,
 ) -> tuple[bool, str]:
     target = target.resolve()
@@ -301,6 +343,7 @@ def check_target(
                 label=target.name,
                 timeout=timeout,
                 skip_c=skip_c,
+                skip_rust=skip_rust,
                 skip_observe=skip_observe,
             )
         elif (target / "main.roc").is_file():
@@ -312,6 +355,7 @@ def check_target(
                 prog=None,
                 timeout=timeout,
                 skip_c=skip_c,
+                skip_rust=skip_rust,
                 skip_observe=skip_observe,
             )
         else:
@@ -349,6 +393,7 @@ def check_target(
             prog=None,
             timeout=timeout,
             skip_c=skip_c,
+            skip_rust=skip_rust,
             skip_observe=skip_observe,
         )
         if res.violations:
@@ -419,6 +464,12 @@ def run_oracle_unit_tests() -> None:
     assert len(vs_bad) == 1 and vs_bad[0].rule == "S2", vs_bad
     vs_good = checker.check_s2_generated_aliases(fake_dump, good_zig, None)
     assert vs_good == [], vs_good
+    bad_rust = "pub type TypesWrapList = TypesItem;\n"
+    good_rust = "pub type TypesWrapList = RocList<TypesItem>;\n"
+    vs_rbad = checker.check_s2_generated_aliases(fake_dump, None, None, bad_rust)
+    assert len(vs_rbad) == 1 and vs_rbad[0].rule == "S2", vs_rbad
+    vs_rgood = checker.check_s2_generated_aliases(fake_dump, None, None, good_rust)
+    assert vs_rgood == [], vs_rgood
 
     # 5. S1 catches simulated non-simultaneous substitution (e.g. Pair(U64, Str) swapped wrongly to (U64, U64))
     prog = gen.Prog(
@@ -500,6 +551,7 @@ def cmd_selftest(args: argparse.Namespace) -> int:
             out_root,
             timeout=args.timeout,
             skip_c=args.skip_c,
+            skip_rust=args.skip_rust,
             skip_observe=args.skip_observe,
         )
         print(msg)
@@ -522,6 +574,7 @@ def cmd_check(args: argparse.Namespace) -> int:
             out_root,
             timeout=args.timeout,
             skip_c=args.skip_c,
+            skip_rust=args.skip_rust,
             skip_observe=args.skip_observe,
         )
         print(msg)
@@ -566,6 +619,7 @@ def cmd_fuzz(args: argparse.Namespace) -> int:
             label=f"seed={seed}",
             timeout=args.timeout,
             skip_c=args.skip_c,
+            skip_rust=args.skip_rust,
             skip_observe=args.skip_observe,
         )
         if not res.violations:
@@ -623,12 +677,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     p_st.add_argument("fixtures", nargs="*")
     p_st.add_argument("--timeout", type=int, default=30)
     p_st.add_argument("--skip-c", action="store_true")
+    p_st.add_argument("--skip-rust", action="store_true")
     p_st.add_argument("--skip-observe", action="store_true")
 
     p_chk = sub.add_parser("check")
     p_chk.add_argument("paths", nargs="+")
     p_chk.add_argument("--timeout", type=int, default=30)
     p_chk.add_argument("--skip-c", action="store_true")
+    p_chk.add_argument("--skip-rust", action="store_true")
     p_chk.add_argument("--skip-observe", action="store_true")
 
     p_fz = sub.add_parser("fuzz")
@@ -637,6 +693,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     p_fz.add_argument("--timeout", type=int, default=30)
     p_fz.add_argument("--keep", action="store_true")
     p_fz.add_argument("--skip-c", action="store_true")
+    p_fz.add_argument("--skip-rust", action="store_true")
     p_fz.add_argument("--skip-observe", action="store_true")
 
     p_gen = sub.add_parser("gen")

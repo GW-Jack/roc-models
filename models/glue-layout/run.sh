@@ -12,15 +12,15 @@ usage() {
 	cat <<USAGE
 usage: ./run.sh <command>
 
-  selftest [--timeout T] [--skip-c] [--skip-observe]
+  selftest [--timeout T] [--skip-c] [--skip-rust] [--skip-observe]
                             oracle unit tests, generator smoke check, and all fixtures in tests/*/
-  check <path>... [--timeout T] [--skip-c] [--skip-observe]
+  check <path>... [--timeout T] [--skip-c] [--skip-rust] [--skip-observe]
                             check fixture directories (with case.py) or external platform main.roc files
-  fuzz [N] [--seed S] [--timeout T] [--keep] [--skip-c] [--skip-observe]
+  fuzz [N] [--seed S] [--timeout T] [--keep] [--skip-c] [--skip-rust] [--skip-observe]
                             generate N randomly composed platforms (default 10) and check all rules
   gen <seed>                print the generated platform and companion Probe.roc for <seed>
 
-ROC selects the compiler (now: $ROC). ROC_REPO locates ZigGlue.roc and CGlue.roc (now: ${ROC_REPO:-<unset>}).
+ROC selects the compiler (now: $ROC). ROC_REPO locates ZigGlue.roc, CGlue.roc, and RustGlue.roc (now: ${ROC_REPO:-<unset>}).
 Output goes to $OUT.
 USAGE
 }
