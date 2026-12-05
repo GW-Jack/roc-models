@@ -18,6 +18,7 @@ ALL_MODELS=(
 	builtins-contract
 	cache-incremental
 	codec-roundtrip
+	diagnostic-crash-fuzzer
 	dict-set-contract
 	error-recovery
 	exhaustive
@@ -29,6 +30,7 @@ ALL_MODELS=(
 	lifted-semantics
 	lir-passes
 	match-compile
+	module-graph-contract
 	range-prove
 	record-pattern-mut
 	rows-evidence

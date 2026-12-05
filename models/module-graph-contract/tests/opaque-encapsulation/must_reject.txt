@@ -1,0 +1,13 @@
+# Opaque encapsulation negative probes: every file below must be rejected by roc check without panicking
+probe_secret_field.roc
+probe_secret_ctor.roc
+probe_secret_destruct.roc
+probe_reexport_field.roc
+probe_reexport_ctor.roc
+probe_token_ctor.roc
+probe_token_match.roc
+probe_vault_field.roc
+probe_lbox_field.roc
+probe_rseal_ctor.roc
+probe_vp_field.roc
+probe_leaf_field.roc
