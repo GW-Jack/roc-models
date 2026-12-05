@@ -1,0 +1,65 @@
+ref.Prog(
+    iter_cases=[
+        ref.IterCase(
+            cap_str="  heap_capture_café_🚀_012345  ",
+            cap_list=[3, 7, 11],
+            cap_prefix="é:",
+            sources=[
+                ref.IterSource("src0", "list", "U64", [0, 1, 2, 3, 4, 5, 6, 7]),
+                ref.IterSource("src1", "str", "U8", " \tRoc-café-🚀-0123456789abcd\n "),
+                ref.IterSource("src2", "dict", "PairU64Str", [(2, "two"), (1, "one"), (2, "TWO_heap_0123456789abcdef"), (3, "three")]),
+                ref.IterSource("src3", "set", "Str", ["alpha", "beta_heap_0123456789abcdef", "alpha", "gamma🚀"]),
+            ],
+            steps=[
+                ref.IterStep("it0", "U64", "list_iter_rev", ("src0",)),
+                ref.IterStep("it1", "U64", "drop_first", ("it0", 1)),
+                ref.IterStep("it2", "U64", "step_by", ("it1", 2)),
+                ref.IterStep("it3", "Str", "keep_oks", ("it2", "u64_try_str")),
+                ref.IterStep("it4", "PairU64Str", "with_index", ("it3",)),
+                # Branch off it0 into a second pipeline with step_by(0) and concat
+                ref.IterStep("it5", "U64", "step_by", ("it0", 0)),
+                ref.IterStep("it6", "U64", "take_first", ("it0", 3)),
+                ref.IterStep("it7", "U64", "concat", ("it6", "it5")),
+                # Str.iter_utf8 over a seamless slice -> filter -> map
+                ref.IterStep("it8", "U8", "str_slice_iter_utf8", ("src1",)),
+                ref.IterStep("it9", "U64", "keep_oks", ("it8", "u8_try_u64")),
+                # Dict.iter_rev -> keep_if -> map
+                ref.IterStep("it10", "PairU64Str", "dict_iter_rev", ("src2",)),
+                ref.IterStep("it11", "Str", "map", ("it10", "pair_u64_str_to_str")),
+                # Set.iter -> prepended -> append -> drop_if
+                ref.IterStep("it12", "Str", "set_iter", ("src3",)),
+                ref.IterStep("it13", "Str", "prepended", ("it12", "head_heap_0123456789abcdef")),
+                ref.IterStep("it14", "Str", "append", ("it13", "tail")),
+                # Range.iter_rev with step_by + Iter.custom
+                ref.IterStep("it15", "U64", "range_iter", (1, 10, True, True, 3)),
+                ref.IterStep("it16", "U64", "iter_custom", ("src0", False)),
+            ],
+            consumers=[
+                ref.IterConsumer("len_if_known", "it0"),
+                ref.IterConsumer("len_if_known", "it2"),
+                ref.IterConsumer("len_if_known", "it3"),
+                ref.IterConsumer("len_if_known", "it5"),
+                ref.IterConsumer("len_if_known", "it7"),
+                ref.IterConsumer("len_if_known", "it15"),
+                ref.IterConsumer("len_if_known", "it16"),
+                ref.IterConsumer("list_from_iter", "it4"),
+                ref.IterConsumer("dict_from_iter", "it4"),
+                ref.IterConsumer("iter_collect_list", "it7"),
+                ref.IterConsumer("iter_sum", "it7"),
+                ref.IterConsumer("iter_product", "it7"),
+                ref.IterConsumer("iter_min", "it15"),
+                ref.IterConsumer("iter_max", "it15"),
+                ref.IterConsumer("u8_from_utf8_lossy", "it8"),
+                ref.IterConsumer("iter_next_peek", "it9"),
+                ref.IterConsumer("iter_first", "it11"),
+                ref.IterConsumer("set_from_iter", "it14"),
+                ref.IterConsumer("iter_fold_str", "it11"),
+                ref.IterConsumer("for_find_first", "it14", ("str_nonempty",)),
+                ref.IterConsumer("for_fold_until", "it16", (3,)),
+                ref.IterConsumer("for_any", "it0", ("u64_even",)),
+                ref.IterConsumer("for_all", "it15", ("u64_mod3_nz",)),
+                ref.IterConsumer("for_count", "it16"),
+            ],
+        ),
+    ],
+)

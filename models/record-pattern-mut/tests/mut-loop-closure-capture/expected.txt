@@ -1,0 +1,2 @@
+10|16|4|heap_init_0123456789abcdef#14,heap_init_0123456789abcdef_s#17,heap_init_0123456789abcdef_s_s#21
+RET:12:stop

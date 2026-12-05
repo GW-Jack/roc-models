@@ -18,9 +18,11 @@ ALL_MODELS=(
 	builtins-contract
 	cache-incremental
 	codec-roundtrip
+	dict-set-contract
 	error-recovery
 	exhaustive
 	fbip-uniqueness
+	fmt-parse-roundtrip
 	glue-layout
 	infer
 	lambda-solve-term
@@ -28,8 +30,14 @@ ALL_MODELS=(
 	lir-passes
 	match-compile
 	range-prove
+	record-pattern-mut
 	rows-evidence
+	simd-float-contract
 	specconstr
+	static-dispatch-methods
+	str-iter-contract
+	trmc-tailcall
+	wasm-dev-diff
 )
 
 cmd="${1:-}"

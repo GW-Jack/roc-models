@@ -54,8 +54,12 @@ All run output goes into each model's gitignored `out/` directory.
 | [fmt-parse-roundtrip](models/fmt-parse-roundtrip/) | `roc fmt` safety, parse preservation, byte-for-byte idempotence, and semantic preservation | Compositional generator + `--mut-syntax` whitespace/comment stressor across `fmt`, `check`, `run`, `test` | Python | none |
 | [infer](models/infer/) | Type inference and the type printer | Generator, differential against `roc check` and `roc repl` | Python | none |
 | [match-compile](models/match-compile/) | Compiled `match` arm choice and bindings at runtime | Generator, differential across all paths against a reference | Python, Node | none |
+| [record-pattern-mut](models/record-pattern-mut/) | Cross-module row-polymorphic record updates, nested pattern matching with rest/or/as/guards, and `$var` loop/closure captures | Compositional 2-module generator, differential against Python reference across 5 configs | Python | none |
+| [simd-float-contract](models/simd-float-contract/) | 128-bit SIMD vectors (`U8x16`..`I64x2`), bit-exact IEEE-754 `F32`/`F64`, 128-bit `U128`/`I128`, and 16-byte ABI/Boxy alignment | Compositional generator, exact mathematical Python oracle across 5 configs | Python | none |
 | [specconstr](models/specconstr/) | SpecConstr termination and growth | Maude rewrite model + generator | Maude, Python | none |
 | [static-dispatch-methods](models/static-dispatch-methods/) | Static method dispatch, `where` clauses, defaulted fields, generic & cross-module nominals | Compositional multi-module generator, differential against Python reference across 5 configs | Python | none |
+| [str-iter-contract](models/str-iter-contract/) | `Str` (small-vs-heap 23/24-byte boundary, UTF-8, seamless slices, patterns) and `Iter` combinator pipelines | Compositional DAG generator, exact Python reference across 5 configs | Python | none |
+| [wasm-dev-diff](models/wasm-dev-diff/) | WebAssembly 32-bit backend, linker, ABI, and ARC memory-balance parity against native | Compositional 2-module generator, differential across 4 wasm32 + 2 native configs with `allocs == deallocs` check in Node | Python, Zig, Node | none |
 
 ### White-box IR observation models (via [`transport/`](transport/))
 
