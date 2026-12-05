@@ -1,0 +1,4 @@
+snap=Cons(root_heap_str_0123!,Cons(mid!,Leaf(leaf_heap_str_4567!)))
+final=Cons(root_heap_str_0123!!!,Cons(mid!!!,Leaf(leaf_heap_str_4567!!!)))
+usnap=16
+ufinal=22

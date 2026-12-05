@@ -1,0 +1,1 @@
+EARLY|START|1:heap_init_slot__o|2:heap_init_slot__o|3:heap_init_slot__o_o|4:heap_init_slot__o_o;M(AA/BB);D(pre1mid2end3end);D(STOP)|9|14|100000000000000000004|4500000000000000000|heap_init_slot__o_o|4|17|22|100000000000000000012|4500000000000000000|heap_init_slot__e_e|4

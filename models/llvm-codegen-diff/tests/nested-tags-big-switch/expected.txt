@@ -1,0 +1,4 @@
+True/True/2
+False/False/2
+16469
+|MIN|M7|ZERO|MAX|OTHER(12345)

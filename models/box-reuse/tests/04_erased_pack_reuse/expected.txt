@@ -1,0 +1,7 @@
+r1=u2:9
+r2=u2:14
+r3=s2:keep_heap_str_987654321!!
+r4=bs2:keep_box_heap_5678901!!
+n1=first_heap_cap_01234:4+second_heap_cap_56789:5
+n2=outer_heap_56789<-inner_heap_01234:7
+n3=rec_cap_heap_01234:18

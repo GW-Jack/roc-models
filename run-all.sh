@@ -13,6 +13,7 @@ source "$HERE/transport/env.sh"
 ALL_MODELS=(
 	arc
 	backend-diff
+	box-reuse
 	boxy-arc
 	boxy-ctfe
 	builtins-contract
@@ -29,6 +30,7 @@ ALL_MODELS=(
 	lambda-solve-term
 	lifted-semantics
 	lir-passes
+	llvm-codegen-diff
 	match-compile
 	module-graph-contract
 	range-prove

@@ -1,0 +1,11 @@
+u1=11
+u2=15
+s1=heap_str_for_join_var_test:joined
+s2=hi:short
+s3=long_heap_string_branch:long
+p_u=25
+p_s=poly_heap_payload_0123456_p
+p_ls=alpha_heap_012345,beta,gamma
+rr_orig=rec_heap_str_012345|1,2
+rr_upd=rec_heap_str_012345!|1,2,99
+rt_upd=A:n=2

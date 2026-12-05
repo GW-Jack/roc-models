@@ -1,0 +1,13 @@
+u2=24
+s_orig=long_heap_payload_original_0123
+s_upd=long_heap_payload_original_0123_updated_heap_str
+s_ovw=fresh_overwritten_heap_string_val
+s_uniq_ovw=fresh_overwritten_heap_string_val
+bb_orig=nested_box_heap_string_payload_01
+bb_upd=nested_box_heap_string_payload_01_updated_heap_str
+p_orig=5,4
+p_upd=15,7
+f_upd=4611686018427387904
+v_upd=5337762618367662171974503645988520965
+d_upd=2.0
+i_upd=9999999999999999996
