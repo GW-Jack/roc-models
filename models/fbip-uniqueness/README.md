@@ -106,11 +106,11 @@ their semantic reference `expect` in all 4 modes):
    `ref.local` chains around field reads separated by a `join` (`if` / `match`), causing
    ARC to emit `take=none` + `incref` on every mutated field and `decref` the struct
    afterward (`U-NO-DISMANTLE`, `U-SHARED-MUT`).
-3. **Borrowed-parameter split helper forces copy on dying state (`--specialize=yes --opt=speed`)**
-   (seed 1 `run` → `Helper_s1.m0`): a split field-updating helper takes `State` with
-   `rc_borrowed_params=0b1`, emits `incref` on `st.nums` before `list_set` (`count == 2`
-   → runtime copy), and the caller then passes `State` to a sibling helper that discards
-   `st.nums` (`U-BORROW-BLOCKS-MUT`, `U-SHARED-MUT`).
+3. **SpecConstr split-worker copy cliff on multi-list record updates (`--specialize=yes --opt=speed`)**
+   ([roc-lang/roc#13709](https://github.com/roc-lang/roc/issues/13709); seed 1 `run` → `Helper_s1.m0`):
+   SpecConstr splits a two-list record update into two single-field workers that each still take
+   the whole record, forcing `incref` on the first list before `list_set` (`count == 2` → runtime
+   copy) while the second worker immediately drops it unused (`U-BORROW-BLOCKS-MUT`, `U-SHARED-MUT`).
 4. **Inlined `Dict.insert` `Found` branch fails to dismantle `next_data` (`--specialize=yes --opt=speed`)**
    (seeds 4, 5, 8): inlined `Dict.insert` emits `take=none` + `incref(buckets)` +
    `incref(entries)` + `decref(next_data)` right before `list_set(entries, ...)`, adding

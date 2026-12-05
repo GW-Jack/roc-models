@@ -96,7 +96,8 @@ Fuzz reproducers are saved under `out/`.
 
 ## Bugs found
 
-- `fuzz` seed 13 (`GenSeed13.roc`): `roc check` / `--specialize=no` Boxy CTFE crash
+- [roc-lang/roc#13708](https://github.com/roc-lang/roc/issues/13708) (`fuzz` seed 13):
+  `roc check` / `--specialize=no` / `--opt=interpreter` Boxy CTFE crash
   (`boxy runtime invariant violated: adapted descriptors describe different kinds of value`)
-  when evaluating a polymorphic constant rebuilt by a polymorphic lift over a
-  record of closures (`c_pair_lifted = lift_u1(c_pair_id)`).
+  when evaluating a polymorphic constant rebuilt by an unannotated polymorphic lift over a
+  2-field record of closures (`c_lifted = lift(c_pair)`).
