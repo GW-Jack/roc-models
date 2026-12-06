@@ -1,8 +1,18 @@
 # Rules — `native-machir-z3`
 
-This model checks three layers of Roc's `--opt=native` MachIR/MachOpt/ISLE compiler pipeline (see `roc-lang/roc#13684`):
+This model checks four layers of Roc's `--opt=native` MachIR/MachOpt/ISA/ISLE compiler pipeline (see `roc-lang/roc#13684`):
 
-## 1. Declarative ISLE Lowering Rules (`isle_verify_gen.py`)
+## 1. Fixed-32-Bit ISA Encoding Bijections & Codegen (`gen_isa.py`)
+
+For every fixed-32-bit instruction specification in `AARCH64_INSTS`, `RISCV64_INSTS`, and `ARM32_INSTS`:
+
+| Rule | Checked property |
+|---|---|
+| Partition coverage | Bit fields partition `0..31` with zero overlaps and zero gaps. |
+| Lossless encode/decode bijection | Z3 proves `unsat` that any operand or constant bit-field fails to decode back to its exact symbolic input from the OR-encoded 32-bit instruction word. |
+| Deterministic codegen check (`--check-isa-root`) | Generated `encode.zig`, `meta.zig`, and `x86_64/generated/meta_windows.zig` (after `zig fmt`) match the checked-in compiler files byte-for-byte. |
+
+## 2. Declarative ISLE Lowering Rules (`isle_verify_gen.py`)
 
 For every `(rule <name> (<params>...) (let ...))` in `isa/<isa>/lower.isle` (`aarch64`, `x86_64`, `riscv64`, `arm32`):
 
@@ -15,7 +25,7 @@ For every `(rule <name> (<params>...) (let ...))` in `isa/<isa>/lower.isle` (`aa
 
 Covered LIR primitives per 64-bit ISA: `add_wrap64`, `sub_wrap64`, `mul_wrap64`, `sadd_trap64`, `uadd_trap64`, `ssub_trap64`, `usub_trap64`, `umul_trap64`, `smul_trap64`, `sadd_trap128`, `small_str_is_inline`, `small_str_len` (plus 32-bit equivalents on `arm32`).
 
-## 2. MachOpt & AArch64 Peephole Rewrites (`verify_peepholes.py`)
+## 3. MachOpt & AArch64 Peephole Rewrites (`verify_peepholes.py`)
 
 350 Z3 `unsat` bitvector/array equivalence obligations covering:
 
@@ -23,7 +33,7 @@ Covered LIR primitives per 64-bit ISA: `add_wrap64`, `sub_wrap64`, `mul_wrap64`,
 - **MachOpt SSA & CFG transforms** (`MachOpt.zig`): strength reduction, immediate folding, branchless lowering, dead store elimination, constant-trip loop unrolling (including secondary IV pointer strength reduction), multi-predecessor stack-slot forwarding intersection meet.
 - **Roc representation & builtin lowering** (`AArch64CodeGen.zig`): inline small-`Str` bit checks, `List` capacity/index scaling, checked `I64` multiply-by-10 and signed range checks, inline `roc_alloc` / box / list fast paths, struct/tag/ptr direct-store fusions.
 
-## 3. CEGIS Superoptimization (`cegis_superopt.py`)
+## 4. CEGIS Superoptimization (`cegis_superopt.py`)
 
 Synthesizes and proves minimal branchless/flagless instruction sequences (1–4 ops) over all inputs:
 
